@@ -53,14 +53,14 @@ const messages = locale === 'th' ? {
 const { notice, optional, submit, unavailable, ...feedback } = messages;
 const policy = locale === 'th' ? {
   title: 'การใช้ข้อมูลของคุณ',
-  body: 'A27DEV ใช้ชื่อ อีเมล ประเภทโปรเจกต์งาน และข้อความเพื่อพิจารณาและตอบกลับเรื่องที่คุณติดต่อ Web3Forms ส่งข้อมูลให้ A27DEV ทางอีเมลและเก็บสำเนาฟอร์มไว้ 7 วัน ส่วนสำเนาอีเมลอยู่ในกล่องรับของ A27DEV หากต้องการขอลบข้อมูล ให้เลือก “อื่น ๆ” และระบุคำขอผ่านฟอร์มนี้',
-  security: 'เราใช้ hCaptcha เพื่อกันสแปม ผู้ให้บริการอาจประมวลผลข้อมูลนอกประเทศของคุณ',
+  body: 'เราใช้ข้อมูลเพื่อตอบกลับ Web3Forms เก็บสำเนาฟอร์ม 7 วัน ส่วนอีเมลเก็บแยกกัน หากต้องการขอลบข้อมูล ให้เลือก “อื่น ๆ” แล้วระบุคำขอ',
+  security: 'เราใช้ hCaptcha กันสแปม ผู้ให้บริการอาจประมวลผลข้อมูลนอกประเทศ',
   providers: 'นโยบายของ Web3Forms',
   captcha: 'นโยบายของ hCaptcha',
 } : {
   title: 'How we use your information',
-  body: 'A27DEV uses your name, email, project type, and message to review and reply to your inquiry. Web3Forms forwards your submission to A27DEV and keeps its copy for 7 days. The email copy is kept separately in A27DEV’s inbox. To request deletion, choose “Other” and tell us in this form.',
-  security: 'We use hCaptcha to prevent spam. Our providers may process data outside your country.',
+  body: 'We use your information to reply. Web3Forms keeps submissions for 7 days. We keep the email separately. To request deletion, choose “Other” and tell us here.',
+  security: 'We use hCaptcha to prevent spam. Providers may process data abroad.',
   providers: 'Web3Forms privacy policy',
   captcha: 'hCaptcha privacy policy',
 };
