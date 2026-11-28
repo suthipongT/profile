@@ -1,0 +1,74 @@
+---
+import type { Locale } from '../content/site';
+
+interface Props { locale: Locale }
+const { locale } = Astro.props;
+const labels = locale === 'th'
+  ? { title: 'ภาพผลงาน', close: 'ปิดภาพ', views: 'เลือกขนาดหน้าจอ', desktop: 'เดสก์ท็อป', mobile: 'มือถือ' }
+  : { title: 'Project screenshots', close: 'Close image viewer', views: 'Choose screen size', desktop: 'Desktop', mobile: 'Mobile' };
+---
+<dialog class="portfolio-lightbox" aria-labelledby="portfolio-lightbox-title">
+  <div class="portfolio-lightbox-header">
+    <h2 id="portfolio-lightbox-title">{labels.title}</h2>
+    <button type="button" class="portfolio-lightbox-close" data-lightbox-close aria-label={labels.close} autofocus><span aria-hidden="true">×</span></button>
+  </div>
+  <div class="portfolio-lightbox-views" role="group" aria-label={labels.views}>
+    <button type="button" data-lightbox-view="0" aria-pressed="true">{labels.desktop}</button>
+    <button type="button" data-lightbox-view="1" aria-pressed="false">{labels.mobile}</button>
+  </div>
+  <div class="portfolio-lightbox-stage"><img alt="" /></div>
+</dialog>
+
+<script>
+  const gallery = document.querySelector('.portfolio-gallery-enhanced');
+  const dialog = document.querySelector<HTMLDialogElement>('.portfolio-lightbox');
+  const image = dialog?.querySelector('img');
+  const title = dialog?.querySelector('h2');
+
+  if (gallery && dialog && image && title && typeof dialog.showModal === 'function') {
+    const viewButtons = [...dialog.querySelectorAll<HTMLButtonElement>('[data-lightbox-view]')];
+    let opener: HTMLAnchorElement | undefined;
+    let views: { src: string; alt: string }[] = [];
+    let activeView = 0;
+
+    const showView = (index: number) => {
+      const view = views[index];
+      if (!view) return;
+      activeView = index;
+      image.alt = view.alt;
+      image.src = view.src;
+      viewButtons.forEach((button, i) => button.setAttribute('aria-pressed', String(i === index)));
+    };
+
+    gallery.addEventListener('click', (event) => {
+      if (!(event instanceof MouseEvent) || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('.tile-image-pair > a') : null;
+      const pair = link?.closest('.tile-image-pair');
+      const heading = pair?.closest('.project-tile')?.querySelector('h3');
+      if (!link || !pair || !heading || dialog.open) return;
+
+      const links = [...pair.querySelectorAll<HTMLAnchorElement>(':scope > a')];
+      if (links.length !== 2) return;
+      event.preventDefault();
+      opener = link;
+      views = links.map((item) => ({ src: item.href, alt: item.querySelector('img')?.alt ?? '' }));
+      title.textContent = heading.textContent;
+      showView(links.indexOf(link));
+      dialog.showModal();
+    });
+
+    viewButtons.forEach((button, index) => button.addEventListener('click', () => showView(index)));
+    dialog.querySelector('[data-lightbox-close]')?.addEventListener('click', () => dialog.close());
+    dialog.addEventListener('click', (event) => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('keydown', (event) => {
+      if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+      event.preventDefault();
+      showView(1 - activeView);
+    });
+    dialog.addEventListener('close', () => {
+      image.removeAttribute('src');
+      opener?.focus({ preventScroll: true });
+      opener = undefined;
+    });
+  }
+</script>

@@ -25,6 +25,22 @@ const pages = ['en', 'th'].flatMap((lang) => pageNames.map((name) => {
 
 for (const page of pages) {
   const html = readFileSync(page.file, 'utf8');
+  if (!conceptPreview && page.name === 'portfolio') {
+    assert.match(html, /<dialog class="portfolio-lightbox" aria-labelledby="portfolio-lightbox-title">/, `${page.file}: accessible gallery dialog`);
+    assert.match(html, /data-lightbox-view="0".*data-lightbox-view="1"/s, `${page.file}: both screenshot choices`);
+  } else {
+    assert.ok(!html.includes('<dialog class="portfolio-lightbox"'), `${page.file}: lightbox is confined to the real-work Portfolio`);
+  }
+  if (!conceptPreview && page.name === 'home') {
+    const showcase = html.match(/<div class="hero-project-preview"[^>]*>[\s\S]*?(?=<\/section>)/)?.[0] ?? '';
+    assert.ok(showcase.includes('aria-hidden="true"'), `${page.file}: Hero artwork is decorative`);
+    for (const device of ['desktop', 'mobile']) {
+      assert.ok(showcase.includes(`data-device="${device}"`), `${page.file}: Hero artwork ${device} view`);
+    }
+    assert.doesNotMatch(showcase, /<(?:a|button|img|video)\b|\btabindex=|project-images\//, `${page.file}: Hero artwork does not use real project media or controls`);
+  } else {
+    assert.ok(!html.includes('class="hero-project-preview"'), `${page.file}: device artwork is confined to the real-work Home`);
+  }
   assert.match(html, new RegExp(`<html lang="${page.lang}"`), `${page.file}: language`);
   if (page.lang === 'th') assert.doesNotMatch(html, /ซอฟต์แวร์|เลย์เอาต์/, `${page.file}: Thai terminology`);
   if (page.name === 'about') assert.ok(!html.includes('class="eyebrow"'), `${page.file}: about eyebrow removed`);
@@ -72,7 +88,10 @@ for (const page of pages) {
   if (page.name === 'contact') {
     assert.ok(!html.includes('<form'), `${page.file}: native submission must be unavailable`);
     assert.ok(html.includes('role="form"'), `${page.file}: form landmark`);
-    assert.ok(!html.includes('This contact form is being prepared and cannot send messages yet.') && !html.includes('แบบฟอร์มอยู่ระหว่างการเตรียมเปิดใช้งาน ยังไม่สามารถส่งข้อความได้ในขณะนี้'), `${page.file}: unavailable notice absent`);
+    assert.match(html, /<p id="contact-unavailable"[^>]*>[^<]+<\/p>/, `${page.file}: visible submission availability notice`);
+    assert.match(html, /aria-describedby="contact-unavailable"/, `${page.file}: form describes submission availability`);
+    assert.match(html, /<fieldset class="contact-fields" disabled>/, `${page.file}: all form fields are disabled`);
+    assert.doesNotMatch(html, /id="contact-required"/, `${page.file}: no prompt to complete disabled fields`);
     if (page.lang === 'th') assert.ok(html.includes('ประเภทโปรเจกต์งาน') && html.includes('รายละเอียดโปรเจกต์งาน'), `${page.file}: Thai terminology`);
     for (const id of ['contact-name', 'contact-email', 'contact-type', 'contact-message']) {
       assert.ok(html.includes(`for="${id}"`) && html.includes(`id="${id}"`), `${page.file}: labeled ${id}`);
@@ -134,6 +153,7 @@ const css = readdirSync('dist/_astro').filter((name) => name.endsWith('.css')).m
 assert.ok(css.includes('position:sticky'), 'sticky header CSS missing');
 assert.ok(css.includes('#01388e') && css.includes('#fbfcfe') && css.includes('#e3edfc'), 'required blue palette missing');
 const robots = readFileSync('dist/robots.txt', 'utf8');
+assert.ok(!existsSync('dist/hero-media') && !existsSync('dist/work-review'), 'experimental media must stay unpublished');
 if (conceptPreview) {
   assert.ok(!existsSync('dist/project-images'), 'real screenshots must be absent from concept preview');
   for (const name of ['corporate', 'crm', 'cms', 'erp']) assert.ok(existsSync(`dist/demo/${name}.svg`), `missing preview artwork: ${name}`);

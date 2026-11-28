@@ -20,9 +20,9 @@ export const copy: Record<Locale, Copy> = {
       'online-learning': 'Online learning',
     },
     technologyGroups: [
-      { title: 'Interface engineering', items: ['Responsive layouts', 'Accessible navigation', 'English / Thai pages'] },
+      { title: 'Interface engineering', items: ['Responsive layouts', 'Keyboard-friendly navigation', 'Thai and English pages'] },
       { title: 'Web stack', items: ['Astro', 'TypeScript', 'Tailwind CSS'] },
-      { title: 'Delivery & quality', items: ['Static Site Generation', 'SEO metadata', 'Static hosting', 'pnpm'] },
+      { title: 'Delivery & quality', items: ['Static site generation', 'SEO metadata', 'Static hosting', 'pnpm'] },
     ],
     projectLiveLabel: 'View live site',
   },
@@ -36,9 +36,9 @@ export const copy: Record<Locale, Copy> = {
       'online-learning': 'แพลตฟอร์มเรียนออนไลน์',
     },
     technologyGroups: [
-      { title: 'การพัฒนาส่วนติดต่อ', items: ['layoutรองรับหลายหน้าจอ', 'เมนูที่เข้าถึงได้', 'หน้าเว็บภาษาอังกฤษ / ไทย'] },
+      { title: 'การพัฒนาส่วนติดต่อ', items: ['การจัดหน้าสำหรับหลายขนาดหน้าจอ', 'เมนูที่ใช้คีย์บอร์ดได้', 'หน้าเว็บสองภาษา'] },
       { title: 'เทคโนโลยีเว็บ', items: ['Astro', 'TypeScript', 'Tailwind CSS'] },
-      { title: 'การส่งมอบและคุณภาพ', items: ['Static Site Generation', 'ข้อมูล SEO', 'Static hosting', 'pnpm'] },
+      { title: 'การส่งมอบและคุณภาพ', items: ['การสร้างเว็บแบบ Static', 'ข้อมูลสำหรับ SEO', 'โฮสติ้งเว็บแบบ Static', 'pnpm'] },
     ],
     projectLiveLabel: 'ดูเว็บไซต์',
   },

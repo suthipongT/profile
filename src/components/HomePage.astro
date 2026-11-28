@@ -2,6 +2,8 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ActionIcon from './ActionIcon.astro';
 import ProjectTile from './ProjectTile.astro';
+import HeroProjectPreview from './HeroProjectPreview.astro';
+import HomeHeroCopy from './HomeHeroCopy.astro';
 import type { Locale } from '../content/site';
 import { pagesCopy, pagePath } from '../content/pages';
 import { featuredProjects } from '../content/projects';
@@ -12,18 +14,16 @@ const { locale } = Astro.props;
 const t = pagesCopy[locale];
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const featured = featuredProjects(showcaseProjects);
+
 ---
 <BaseLayout locale={locale} page="home">
-  <section class="home-hero" aria-labelledby="home-title">
-    <div class="container hero-center">
-      <h1 id="home-title">{t.heroLead}<br /><span>{t.heroFocus}</span></h1>
-      <p class="hero-intro">{t.heroBody}</p>
-      <div class="hero-buttons">
-        <a class="button button-dark" href={pagePath(base, locale, 'portfolio')}>{t.heroWork} <ActionIcon name="arrow-right" /></a>
-        <a class="button button-outline" href={pagePath(base, locale, 'contact')}>{t.heroContact}</a>
-      </div>
-      <p class="hero-services" aria-label={t.servicesTitle}>{locale === 'en' ? 'CORPORATE WEBSITES  /  CRM  /  CMS  /  ERP' : 'เว็บไซต์องค์กร  /  CRM  /  CMS  /  ERP'}</p>
-    </div>
+  <section class:list={['home-hero', { 'home-hero-project': !usesConceptProjects }]} aria-labelledby="home-title">
+    {!usesConceptProjects ? <div class="container hero-project-layout">
+      <div class="hero-project-copy"><HomeHeroCopy locale={locale} showServices={false} /></div>
+      <HeroProjectPreview />
+    </div> : <div class="container hero-center">
+      <HomeHeroCopy locale={locale} />
+    </div>}
   </section>
   <section class="featured-section" aria-labelledby="featured-title">
     <div class="container">
