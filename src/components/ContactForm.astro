@@ -1,0 +1,253 @@
+---
+import type { Locale } from '../content/site';
+import { pagesCopy } from '../content/pages';
+
+interface Props { locale: Locale; accessKey?: string; production: boolean }
+const { locale, accessKey, production } = Astro.props;
+const f = pagesCopy[locale].contactFields;
+const messages = locale === 'th' ? {
+  notice: accessKey
+    ? 'แบบฟอร์มทดสอบบน Preview ใช้ข้อมูลสมมติเท่านั้น ข้อมูลจะถูกส่งผ่าน Web3Forms ไปยังกล่องอีเมลทดสอบ'
+    : 'แบบฟอร์มทดสอบ ใช้ข้อมูลสมมติเท่านั้น ข้อมูลจะไม่ถูกส่งหรือบันทึก',
+  optional: '(ไม่บังคับ)',
+  submit: production ? f.submit : accessKey ? 'ส่งอีเมลทดสอบ' : 'ทดสอบส่งข้อความ',
+  success: accessKey ? undefined : 'ทดสอบสำเร็จ ไม่มีการส่งข้อความจริง',
+  blocked: production ? 'ไม่สามารถส่งข้อความได้ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง' : 'แบบฟอร์มทดสอบถูกระงับ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง',
+  invalid: 'กรุณาตรวจข้อมูลในช่องที่ระบุ',
+  name: 'กรุณากรอกชื่อไม่เกิน 100 ตัวอักษร',
+  email: 'กรุณากรอกอีเมลให้ถูกต้อง',
+  type: 'กรุณาเลือกประเภทงานจากรายการ',
+  message: 'กรุณากรอกรายละเอียด 10–3,000 ตัวอักษร',
+  unavailable: production ? 'เปิด JavaScript เพื่อใช้แบบฟอร์มติดต่อ' : 'เปิด JavaScript เพื่อทดลองใช้แบบฟอร์มนี้',
+  unavailableHere: 'แบบฟอร์มไม่พร้อมใช้งานที่ URL นี้',
+  captcha: 'กรุณายืนยันว่าคุณไม่ใช่บอตผ่าน hCaptcha ก่อนส่ง',
+  captchaUnavailable: 'โหลด hCaptcha ไม่สำเร็จ กรุณาโหลดหน้าใหม่แล้วลองอีกครั้ง',
+  sending: production ? 'กำลังส่งข้อความ…' : 'กำลังส่งข้อความทดสอบ…',
+  accepted: production ? 'ระบบรับข้อความของคุณแล้ว' : 'Web3Forms รับข้อความทดสอบแล้ว กรุณาตรวจกล่องอีเมลทดสอบ',
+  uncertain: production ? 'ยังยืนยันการส่งไม่ได้ กรุณารอสักครู่ก่อนลองส่งอีกครั้ง' : 'ยังยืนยันการส่งไม่ได้ โปรดตรวจกล่องอีเมลทดสอบก่อนส่งอีกครั้ง',
+  limited: 'ส่งถี่เกินไป กรุณารอสักครู่ก่อนลองอีกครั้ง',
+  offline: 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต กรุณาเชื่อมต่อแล้วลองอีกครั้ง',
+} : {
+  notice: accessKey
+    ? 'Preview test form. Use fictional details only. Web3Forms forwards submissions to the test inbox.'
+    : 'Test form. Use fictional details only. Nothing is sent or saved.',
+  optional: '(optional)',
+  submit: production ? f.submit : accessKey ? 'Send test email' : 'Test submission',
+  success: accessKey ? undefined : 'Test complete. No message was sent.',
+  blocked: production ? 'The message could not be submitted. Reload the page and try again.' : 'The test form was blocked. Reload the page and try again.',
+  invalid: 'Check the highlighted fields.',
+  name: 'Enter a name up to 100 characters.',
+  email: 'Enter a valid email address.',
+  type: 'Choose a project type from the list.',
+  message: 'Enter 10–3,000 characters.',
+  unavailable: production ? 'Enable JavaScript to use this contact form.' : 'Enable JavaScript to try this form.',
+  unavailableHere: 'This form is unavailable at this URL.',
+  captcha: 'Complete hCaptcha before sending.',
+  captchaUnavailable: 'hCaptcha could not load. Reload the page and try again.',
+  sending: production ? 'Sending…' : 'Sending test message…',
+  accepted: production ? 'Your message was submitted.' : 'Web3Forms accepted the test message. Check the test inbox.',
+  uncertain: production ? 'We could not confirm the submission. Wait a moment before trying again.' : 'We could not confirm the submission. Check the test inbox before trying again.',
+  limited: 'Too many requests. Wait a moment before trying again.',
+  offline: 'You are offline. Reconnect and try again.',
+};
+const { notice, optional, submit, unavailable, ...feedback } = messages;
+const policy = locale === 'th' ? {
+  title: 'การใช้ข้อมูลของคุณ',
+  body: 'A27DEV ใช้ชื่อ อีเมล ประเภทโปรเจกต์งาน และข้อความเพื่อพิจารณาและตอบกลับเรื่องที่คุณติดต่อ Web3Forms ส่งข้อมูลให้ A27DEV ทางอีเมลและเก็บสำเนาฟอร์มไว้ 7 วัน ส่วนสำเนาอีเมลอยู่ในกล่องรับของ A27DEV หากต้องการขอลบข้อมูล ให้เลือก “อื่น ๆ” และระบุคำขอผ่านฟอร์มนี้',
+  security: 'เราใช้ hCaptcha เพื่อกันสแปม ผู้ให้บริการอาจประมวลผลข้อมูลนอกประเทศของคุณ',
+  providers: 'นโยบายของ Web3Forms',
+  captcha: 'นโยบายของ hCaptcha',
+} : {
+  title: 'How we use your information',
+  body: 'A27DEV uses your name, email, project type, and message to review and reply to your inquiry. Web3Forms forwards your submission to A27DEV and keeps its copy for 7 days. The email copy is kept separately in A27DEV’s inbox. To request deletion, choose “Other” and tell us in this form.',
+  security: 'We use hCaptcha to prevent spam. Our providers may process data outside your country.',
+  providers: 'Web3Forms privacy policy',
+  captcha: 'hCaptcha privacy policy',
+};
+---
+<form class="contact-form" data-contact-form data-contact-mode={production ? "production-live" : accessKey ? "preview-live" : "mock"} data-access-key={accessKey} data-locale={locale} data-copy={JSON.stringify(feedback)} method="post" novalidate aria-labelledby="message-title" aria-describedby="contact-form-notice">
+  {!production && <p id="contact-form-notice" class="contact-availability">{notice}</p>}
+  <noscript><p class="contact-helper">{unavailable}</p></noscript>
+  <p class="contact-feedback" data-contact-errors tabindex="-1" hidden></p>
+  <fieldset class="contact-fields" disabled>
+    <div class="contact-field">
+      <label for="contact-name">{f.name}</label>
+      <input id="contact-name" type="text" maxlength="100" placeholder={f.namePlaceholder} autocomplete="off" required aria-describedby="contact-name-error" />
+      <p id="contact-name-error" class="contact-feedback" hidden></p>
+    </div>
+    <div class="contact-field">
+      <label for="contact-email">{f.email}</label>
+      <input id="contact-email" type="email" maxlength="254" placeholder={f.emailPlaceholder} autocomplete="off" required aria-describedby="contact-email-error" />
+      <p id="contact-email-error" class="contact-feedback" hidden></p>
+    </div>
+    <div class="contact-field">
+      <label for="contact-type">{f.type} {optional}</label>
+      <select id="contact-type" aria-describedby="contact-type-error">
+        <option value="" selected>{f.choose}</option>
+        <option value="corporate">{f.corporate}</option>
+        <option value="crm">{f.crm}</option>
+        <option value="cms">{f.cms}</option>
+        <option value="erp">{f.erp}</option>
+        <option value="other">{f.other}</option>
+      </select>
+      <p id="contact-type-error" class="contact-feedback" hidden></p>
+    </div>
+    <div class="contact-field">
+      <label for="contact-message">{f.message}</label>
+      <textarea id="contact-message" minlength="10" maxlength="3000" rows="5" placeholder={f.messagePlaceholder} autocomplete="off" required aria-describedby="contact-message-help contact-message-error"></textarea>
+      <p id="contact-message-help" class="contact-helper">{f.helper}</p>
+      <p id="contact-message-error" class="contact-feedback" hidden></p>
+    </div>
+    <input type="checkbox" data-contact-botcheck tabindex="-1" autocomplete="off" hidden />
+    {production && <div id="contact-form-notice" class="contact-availability">
+      <strong>{policy.title}</strong>
+      <p>{policy.body}</p>
+      <p>{policy.security}</p>
+      <a class="text-link" href="https://web3forms.com/privacy">{policy.providers}</a>
+      <a class="text-link" href="https://www.hcaptcha.com/privacy">{policy.captcha}</a>
+    </div>}
+    {accessKey && <div class="h-captcha" data-sitekey="50b2fe65-b00b-4b9e-ad62-3ba471098be2" data-size="compact"></div>}
+    <button class="button button-dark" type="submit">{submit}</button>
+  </fieldset>
+  <p class="contact-helper" role="status" data-contact-result></p>
+</form>
+
+<script>
+  function initContact(form: HTMLFormElement) {
+    const copy = JSON.parse(form.dataset.copy ?? '{}');
+    const accessKey = form.dataset.accessKey;
+    const production = form.dataset.contactMode === 'production-live';
+    const locale = form.dataset.locale === 'th' ? 'th' : 'en';
+    const fields = form.querySelector<HTMLFieldSetElement>('fieldset')!;
+    const name = form.querySelector<HTMLInputElement>('#contact-name')!;
+    const email = form.querySelector<HTMLInputElement>('#contact-email')!;
+    const type = form.querySelector<HTMLSelectElement>('#contact-type')!;
+    const message = form.querySelector<HTMLTextAreaElement>('#contact-message')!;
+    const botcheck = form.querySelector<HTMLInputElement>('[data-contact-botcheck]')!;
+    const summary = form.querySelector<HTMLElement>('[data-contact-errors]')!;
+    const status = form.querySelector<HTMLElement>('[data-contact-result]')!;
+    const base = production ? '/profile/' : '/profile-preview/';
+    if (accessKey && (location.origin !== 'https://suthipongt.github.io' || !location.pathname.startsWith(base))) {
+      status.textContent = copy.unavailableHere;
+      return;
+    }
+
+    let sending = false;
+    let captchaUnavailable = false;
+
+    function showError(text: string) {
+      summary.textContent = text;
+      summary.hidden = false;
+      summary.focus();
+    }
+
+    form.addEventListener('input', () => { if (!sending) status.textContent = ''; });
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (sending) return;
+      status.textContent = '';
+      summary.hidden = true;
+      const checks = [
+        [name, name.value.trim().length > 0 && name.value.trim().length <= 100, copy.name],
+        [email, !!email.value && !email.validity.typeMismatch && email.value.length <= 254, copy.email],
+        [type, !type.value || ['corporate', 'crm', 'cms', 'erp', 'other'].includes(type.value), copy.type],
+        [message, message.value.trim().length >= 10 && message.value.trim().length <= 3000, copy.message],
+      ] as const;
+
+      for (const [field, valid, text] of checks) {
+        const error = document.getElementById(field.id + '-error')!;
+        field.setAttribute('aria-invalid', String(!valid));
+        error.textContent = valid ? '' : text;
+        error.hidden = valid;
+      }
+
+      if (botcheck.checked || checks.some(([, valid]) => !valid)) {
+        showError(botcheck.checked ? copy.blocked : copy.invalid);
+        return;
+      }
+
+      if (!accessKey) {
+        form.reset();
+        status.textContent = copy.success;
+        return;
+      }
+
+      if (!navigator.onLine) {
+        showError(copy.offline);
+        return;
+      }
+
+      const token = form.querySelector<HTMLTextAreaElement>('textarea[name="h-captcha-response"]')?.value;
+      if (!token) {
+        showError(captchaUnavailable ? copy.captchaUnavailable : copy.captcha);
+        return;
+      }
+
+      const data = new FormData();
+      data.set('access_key', accessKey);
+      data.set('h-captcha-response', token);
+      data.set('subject', production ? '[A27DEV] Project inquiry' : '[A27DEV Preview] Contact form test');
+      data.set('name', name.value.trim());
+      data.set('email', email.value.trim());
+      data.set('message', message.value.trim());
+      if (type.value) data.set('project_type', type.value);
+      data.set('locale', locale);
+      sending = true;
+      fields.disabled = true;
+      status.textContent = copy.sending;
+
+      let error = '';
+      try {
+        const response = await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { Accept: 'application/json' },
+          body: data,
+          credentials: 'omit',
+          redirect: 'error',
+          signal: AbortSignal.timeout(15_000),
+        });
+        const accepted = response.ok && (await response.json())?.success === true;
+        if (accepted) {
+          form.reset();
+          status.textContent = copy.accepted;
+        } else {
+          error = response.status === 429 ? copy.limited : copy.uncertain;
+        }
+      } catch {
+        error = copy.uncertain;
+      } finally {
+        sending = false;
+        fields.disabled = false;
+        const captcha = (window as Window & { hcaptcha?: { reset: () => void } }).hcaptcha;
+        captcha?.reset();
+      }
+
+      if (error) {
+        status.textContent = '';
+        showError(error);
+      }
+    });
+
+    fields.disabled = false;
+    if (accessKey) {
+      const script = document.createElement('script');
+      script.src = `https://js.hcaptcha.com/1/api.js?hl=${locale}&recaptchacompat=off`;
+      script.async = true;
+      script.addEventListener('error', () => {
+        captchaUnavailable = true;
+        status.textContent = copy.captchaUnavailable;
+      });
+      document.head.append(script);
+    }
+  }
+  const form = document.querySelector<HTMLFormElement>('[data-contact-form]');
+  if (form?.dataset.copy) initContact(form);
+</script>
+
+<style>
+  #contact-form-notice p { margin: .4rem 0; }
+  #contact-form-notice a { margin-inline-end: .75rem; }
+  .contact-feedback { margin: 0; color: #9b2424; font-size: .9rem; }
+  .contact-field [aria-invalid="true"] { border-color: #9b2424; }
+  [data-contact-result]:empty { position: absolute; }
+</style>

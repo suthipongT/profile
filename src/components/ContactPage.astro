@@ -1,4 +1,6 @@
 ---
+import ContactForm from './ContactForm.astro';
+import { resolveContactMode } from '../utils/contact-mode';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import ActionIcon from './ActionIcon.astro';
 import type { Locale } from '../content/site';
@@ -9,13 +11,29 @@ const { locale } = Astro.props;
 const t = pagesCopy[locale];
 const f = t.contactFields;
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
+const contact = resolveContactMode({
+  development: import.meta.env.DEV,
+  preview: import.meta.env.PUBLIC_PORTFOLIO_PREVIEW === 'true',
+  origin: Astro.site?.origin,
+  base,
+  mode: import.meta.env.PUBLIC_CONTACT_MODE,
+  previewLive: import.meta.env.PUBLIC_CONTACT_PREVIEW_LIVE,
+  productionLive: import.meta.env.PUBLIC_CONTACT_PRODUCTION_LIVE,
+  previewKey: import.meta.env.PUBLIC_WEB3FORMS_ACCESS_KEY,
+  productionKey: import.meta.env.PUBLIC_WEB3FORMS_PRODUCTION_ACCESS_KEY,
+});
+const description = contact.mode === 'production-live'
+  ? (locale === 'th'
+    ? 'ติดต่อ A27DEV เพื่อสอบถามเรื่องเว็บไซต์ธุรกิจหรือโปรแกรมที่เหมาะกับงานของคุณ'
+    : 'Contact A27DEV about a business website or custom software for your team.')
+  : undefined;
 ---
-<BaseLayout locale={locale} page="contact">
+<BaseLayout locale={locale} page="contact" description={description}>
   <div class="page-intro container"><h1>{t.contactTitle}</h1><p>{t.contactIntro}</p></div>
   <div class="container contact-grid">
     <section class="contact-message" aria-labelledby="message-title">
       <h2 id="message-title">{t.messageTitle}</h2>
-      <div class="contact-form" role="form" aria-labelledby="message-title" aria-describedby="contact-unavailable">
+      {contact.mode !== 'off' ? <ContactForm locale={locale} accessKey={contact.accessKey} production={contact.mode === 'production-live'} /> : <div class="contact-form" role="form" aria-labelledby="message-title" aria-describedby="contact-unavailable">
         <p id="contact-unavailable" class="contact-availability">{f.unavailable}</p>
         <fieldset class="contact-fields" disabled>
           <div class="contact-field"><label for="contact-name">{f.name}</label><input id="contact-name" type="text" placeholder={f.namePlaceholder} maxlength="100" autocomplete="off" required /></div>
@@ -24,7 +42,7 @@ const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
           <div class="contact-field"><label for="contact-message">{f.message}</label><textarea id="contact-message" placeholder={f.messagePlaceholder} minlength="10" maxlength="3000" rows="5" aria-describedby="contact-message-help" required></textarea><p id="contact-message-help" class="contact-helper">{f.helper}</p></div>
           <button class="button" type="button" disabled>{f.submit}</button>
         </fieldset>
-      </div>
+      </div>}
     </section>
     <section class="contact-information" aria-labelledby="contact-info-title">
       <h2 id="contact-info-title">{t.contactInfoTitle}</h2>

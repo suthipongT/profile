@@ -3,8 +3,8 @@ import '../styles/global.css';
 import type { Locale } from '../content/site';
 import { pagePath, pagesCopy, type Page } from '../content/pages';
 
-interface Props { locale: Locale; page: Page }
-const { locale, page } = Astro.props;
+interface Props { locale: Locale; page: Page; description?: string }
+const { locale, page, description } = Astro.props;
 const t = pagesCopy[locale];
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const preview = import.meta.env.PUBLIC_PORTFOLIO_PREVIEW === 'true';
@@ -12,7 +12,7 @@ const site = Astro.site ?? new URL('https://suthipongt.github.io');
 const currentPath = pagePath(base, locale, page);
 const canonical = new URL(currentPath, site).href;
 const pageTitle = t.meta[page][0];
-const pageDescription = t.meta[page][1];
+const pageDescription = description ?? t.meta[page][1];
 const navPages: Page[] = ['home', 'portfolio', 'about', 'contact'];
 ---
 <!doctype html>

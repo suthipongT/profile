@@ -2,6 +2,11 @@ name: Publish Portfolio Production
 
 on:
   workflow_dispatch:
+    inputs:
+      enable_contact:
+        description: Enable the verified Production contact form
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -18,6 +23,10 @@ jobs:
   build:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    env:
+      PUBLIC_CONTACT_MODE: ${{ inputs.enable_contact && 'live' || 'off' }}
+      PUBLIC_CONTACT_PRODUCTION_LIVE: ${{ inputs.enable_contact && 'true' || 'false' }}
+      PUBLIC_WEB3FORMS_PRODUCTION_ACCESS_KEY: ${{ inputs.enable_contact && vars.A27DEV_PRODUCTION_CONTACT_ACCESS_KEY || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

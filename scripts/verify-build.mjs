@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { resolveContactMode } from '../src/utils/contact-mode.ts';
 import { featuredProjects, projectAnchor, validateProjectSlugs } from '../src/content/projects.ts';
 
 assert.deepEqual(featuredProjects([{ featured: false, id: 0 }, { featured: true, id: 1 }, { featured: true, id: 2 }, { featured: true, id: 3 }]).map((p) => p.id), [1, 2]);
@@ -16,6 +17,14 @@ const projectSlugs = ['ahf-thailand', 'kutsunskill', 'test-2-day', 'kulthorn-ele
 const site = preview ? process.env.PUBLIC_PORTFOLIO_PREVIEW_SITE : 'https://suthipongt.github.io';
 assert.ok(site, 'preview verification requires PUBLIC_PORTFOLIO_PREVIEW_SITE');
 const base = preview ? `${(process.env.PUBLIC_PORTFOLIO_PREVIEW_BASE ?? '/profile').replace(/\/$/, '')}/` : '/profile/';
+const contact = resolveContactMode({
+  development: false, preview, origin: new URL(site).origin, base,
+  mode: process.env.PUBLIC_CONTACT_MODE,
+  previewLive: process.env.PUBLIC_CONTACT_PREVIEW_LIVE,
+  productionLive: process.env.PUBLIC_CONTACT_PRODUCTION_LIVE,
+  previewKey: process.env.PUBLIC_WEB3FORMS_ACCESS_KEY,
+  productionKey: process.env.PUBLIC_WEB3FORMS_PRODUCTION_ACCESS_KEY,
+});
 const pageNames = ['home', 'portfolio', 'about', 'contact'];
 const pages = ['en', 'th'].flatMap((lang) => pageNames.map((name) => {
   const segment = name === 'home' ? '' : `${name}/`;
@@ -85,18 +94,38 @@ for (const page of pages) {
     for (const name of ['Fieldnote', 'Relay', 'Commonplace', 'Ledgerway']) assert.ok(!html.includes(name), `${page.file}: concept project in production`);
   }
   assert.ok(!/href=["']https?:\/\/(?:[^/]+\.)?github\.com(?:[/:?#]|["'])/i.test(html), `${page.file}: GitHub navigation`);
+  const liveForm = page.name === 'contact' && contact.accessKey;
+  if (!liveForm) assert.doesNotMatch(html, /data-access-key=|class="h-captcha"/, `${page.file}: live configuration absent`);
+  const inactiveKey = (preview ? process.env.PUBLIC_WEB3FORMS_PRODUCTION_ACCESS_KEY : process.env.PUBLIC_WEB3FORMS_ACCESS_KEY)?.trim();
+  if (inactiveKey) assert.ok(!html.includes(inactiveKey), `${page.file}: other environment’s key absent`);
   if (page.name === 'contact') {
-    assert.ok(!html.includes('<form'), `${page.file}: native submission must be unavailable`);
-    assert.ok(html.includes('role="form"'), `${page.file}: form landmark`);
-    assert.match(html, /<p id="contact-unavailable"[^>]*>[^<]+<\/p>/, `${page.file}: visible submission availability notice`);
-    assert.match(html, /aria-describedby="contact-unavailable"/, `${page.file}: form describes submission availability`);
-    assert.match(html, /<fieldset class="contact-fields" disabled>/, `${page.file}: all form fields are disabled`);
-    assert.doesNotMatch(html, /id="contact-required"/, `${page.file}: no prompt to complete disabled fields`);
+    if (contact.mode === 'off') {
+      assert.doesNotMatch(html, /<form\b|data-contact-form/, `${page.file}: cannot submit in off mode`);
+      assert.ok(html.includes('role="form"') && html.includes('aria-describedby="contact-unavailable"'), `${page.file}: off state described`);
+      assert.match(html, /<p id="contact-unavailable"[^>]*>[^<]+<\/p>/, `${page.file}: visible off notice`);
+      assert.match(html, /<button\b[^>]*type="button"[^>]*disabled/, `${page.file}: disabled button`);
+    } else {
+      const form = html.match(/<form\b[^>]*data-contact-form[\s\S]*?<\/form>/)?.[0] ?? '';
+      assert.ok(form.includes(`data-contact-mode="${contact.mode}"`), `${page.file}: mode matches build`);
+      assert.ok(form.includes('id="contact-form-notice"') && form.includes('role="status"'), `${page.file}: notice and submission status`);
+      assert.match(form, /data-contact-botcheck[^>]*hidden/, `${page.file}: hidden honeypot`);
+      assert.doesNotMatch(form, /\s(?:action|formaction|name)=/, `${page.file}: no native submission payload`);
+      assert.doesNotMatch(form, /<select[^>]*\brequired\b/, `${page.file}: project type is optional`);
+      if (liveForm) {
+        assert.ok(form.includes(`data-access-key="${contact.accessKey}"`), `${page.file}: correct environment identifier`);
+        assert.match(form, /class="h-captcha"[^>]*data-sitekey=/, `${page.file}: CAPTCHA widget`);
+      }
+      if (contact.mode === 'production-live') {
+        assert.match(form, page.lang === 'th' ? /7 วัน/ : /7 days/, `${page.file}: data retention notice`);
+        assert.ok(form.includes('https://web3forms.com/privacy') && form.includes('https://www.hcaptcha.com/privacy'), `${page.file}: privacy policies`);
+        assert.doesNotMatch(form, /Preview test form|แบบฟอร์มทดสอบบน Preview/, `${page.file}: public inquiry form`);
+      }
+    }
+    assert.match(html, /<fieldset class="contact-fields" disabled(?:\s[^>]*)?>/, `${page.file}: disabled until JS initialization`);
     if (page.lang === 'th') assert.ok(html.includes('ประเภทโปรเจกต์งาน') && html.includes('รายละเอียดโปรเจกต์งาน'), `${page.file}: Thai terminology`);
     for (const id of ['contact-name', 'contact-email', 'contact-type', 'contact-message']) {
       assert.ok(html.includes(`for="${id}"`) && html.includes(`id="${id}"`), `${page.file}: labeled ${id}`);
     }
-    assert.match(html, /<button\b[^>]*type="button"[^>]*disabled/, `${page.file}: disabled button`);
   }
   for (const match of html.matchAll(/(?:href|src)="([^"]+)"/g)) {
     const url = match[1];
