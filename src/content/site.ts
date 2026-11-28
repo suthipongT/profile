@@ -16,6 +16,8 @@ export const copy: Record<Locale, Copy> = {
       crm: 'CRM systems',
       cms: 'CMS platforms',
       'erp-business-management': 'ERP / business management',
+      'online-booking': 'Online booking',
+      'online-learning': 'Online learning',
     },
     technologyGroups: [
       { title: 'Interface engineering', items: ['Responsive layouts', 'Accessible navigation', 'English / Thai pages'] },
@@ -30,6 +32,8 @@ export const copy: Record<Locale, Copy> = {
       crm: 'ระบบ CRM',
       cms: 'แพลตฟอร์ม CMS',
       'erp-business-management': 'ระบบ ERP / บริหารธุรกิจ',
+      'online-booking': 'ระบบจองออนไลน์',
+      'online-learning': 'แพลตฟอร์มเรียนออนไลน์',
     },
     technologyGroups: [
       { title: 'การพัฒนาส่วนติดต่อ', items: ['layoutรองรับหลายหน้าจอ', 'เมนูที่เข้าถึงได้', 'หน้าเว็บภาษาอังกฤษ / ไทย'] },

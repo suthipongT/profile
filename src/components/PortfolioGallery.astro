@@ -5,26 +5,23 @@ import CategoryIcon from './CategoryIcon.astro';
 import type { Locale } from '../content/site';
 import { copy } from '../content/site';
 import { pagesCopy } from '../content/pages';
-import { approvedProjects, validateProjectSlugs } from '../content/projects';
+import { showcaseProjects as projects, usesConceptProjects } from '../content/showcase';
 
 interface Props { locale: Locale }
 const { locale } = Astro.props;
 const t = pagesCopy[locale];
-const preview = import.meta.env.PUBLIC_PORTFOLIO_PREVIEW === 'true';
-const projects = preview ? (await import('../content/demo-projects')).demoProjects : approvedProjects;
-validateProjectSlugs(projects);
-const categories = ['corporate-website', 'crm', 'cms', 'erp-business-management'] as const;
+const categories = [...new Set(projects.map(({ category }) => category))];
 ---
 <BaseLayout locale={locale} page="portfolio">
   <div class="page-intro portfolio-intro container">
-    <h1>{t.portfolioTitle}</h1><p>{preview ? t.portfolioPreviewIntro : t.portfolioIntro}</p>
+    <h1>{t.portfolioTitle}</h1><p>{usesConceptProjects ? t.portfolioPreviewIntro : t.portfolioIntro}</p>
   </div>
   <section class="gallery-section container" aria-label={t.portfolioTitle}>
     {projects.length > 0 && <div class="filter-list" role="group" aria-label={locale === 'en' ? 'Filter projects by category' : 'กรองผลงานตามประเภท'}>
       <button type="button" class="filter-button" data-filter="all" aria-pressed="true">{t.all}</button>
       {categories.map((category) => <button type="button" class="filter-button" data-filter={category} aria-pressed="false"><CategoryIcon category={category} />{copy[locale].categoryLabels[category]}</button>)}
     </div>}
-    {projects.length > 0 ? <div class="portfolio-grid">{projects.map((project) => <ProjectTile project={project} locale={locale} demo={preview} />)}</div> : <div class="empty-state"><h2>{t.emptyTitle}</h2><p>{t.emptyBody}</p></div>}
+    {projects.length > 0 ? <div class="portfolio-grid">{projects.map((project) => <ProjectTile project={project} locale={locale} />)}</div> : <div class="empty-state"><h2>{t.emptyTitle}</h2><p>{t.emptyBody}</p></div>}
   </section>
   <script>
     const buttons = [...document.querySelectorAll<HTMLButtonElement>('[data-filter]')];

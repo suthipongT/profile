@@ -11,6 +11,8 @@ assert.throws(() => validateProjectSlugs([{ slug: 'bad slug' }]));
 assert.equal(projectAnchor('demo-crm'), 'project-demo-crm');
 
 const preview = process.env.PUBLIC_PORTFOLIO_PREVIEW === 'true';
+const conceptPreview = preview && process.env.PUBLIC_PORTFOLIO_WORK_REVIEW !== 'true';
+const projectSlugs = ['ahf-thailand', 'kutsunskill', 'test-2-day', 'kulthorn-electric', 'happy-test-day', 'nesco', 'diamond-brand'];
 const site = preview ? process.env.PUBLIC_PORTFOLIO_PREVIEW_SITE : 'https://suthipongt.github.io';
 assert.ok(site, 'preview verification requires PUBLIC_PORTFOLIO_PREVIEW_SITE');
 const base = preview ? `${(process.env.PUBLIC_PORTFOLIO_PREVIEW_BASE ?? '/profile').replace(/\/$/, '')}/` : '/profile/';
@@ -42,12 +44,15 @@ for (const page of pages) {
   const thaiPath = `${base}${page.name === 'home' ? '' : `${page.name}/`}`;
   assert.ok(html.includes(`hreflang="x-default" href="${site}${thaiPath}"`), `${page.file}: Thai x-default`);
   const demoCount = (html.match(/data-demo-project=/g) ?? []).length;
-  if (preview && page.name === 'home') assert.ok(demoCount <= 2, `${page.file}: at most two featured concepts`);
-  else assert.equal(demoCount, preview && page.name === 'portfolio' ? 4 : 0, `${page.file}: demo isolation`);
+  if (conceptPreview && page.name === 'home') assert.ok(demoCount <= 2, `${page.file}: at most two featured concepts`);
+  else assert.equal(demoCount, conceptPreview && page.name === 'portfolio' ? 4 : 0, `${page.file}: demo isolation`);
   assert.ok(!html.includes('class="preview-banner"'), `${page.file}: visible preview banner`);
   assert.ok(!html.includes('class="demo-label"'), `${page.file}: repeated demo label`);
-  if (preview && page.name === 'portfolio') {
+  if (conceptPreview && page.name === 'portfolio') {
     assert.ok(html.includes(page.lang === 'en' ? 'The images and descriptions below are illustrative, not verified client deliveries.' : 'ภาพและคำอธิบายต่อไปนี้จัดทำเพื่อประกอบการนำเสนอ ไม่ใช่ผลงานที่ยืนยันว่าได้ส่งมอบให้ลูกค้า'), `${page.file}: concept disclosure`);
+  }
+  if (conceptPreview) {
+    for (const slug of projectSlugs) assert.ok(!html.includes(`project-${slug}`), `${page.file}: real project in concept preview`);
   }
   if (page.name === 'portfolio') {
     assert.ok(!html.includes('class="tile-facts"'), `${page.file}: no technical fact rows`);
@@ -105,19 +110,43 @@ for (const lang of ['en', 'th']) {
   assert.equal(new Set(ids).size, ids.length, `${lang}: unique project anchors`);
   const links = [...home.matchAll(new RegExp(`href="${base}${locale}portfolio/#(project-[a-z0-9-]+)"`, 'g'))].map((m) => m[1]);
   for (const id of links) assert.ok(ids.includes(id), `${lang}: featured link target ${id}`);
-  const featuredCount = (home.match(/data-demo-project=/g) ?? []).length;
-  if (preview) assert.equal(new Set(links).size, featuredCount, `${lang}: each featured project links to its target`);
+  if (!conceptPreview) {
+    assert.deepEqual(ids, projectSlugs.map(projectAnchor), `${lang}: all seven review projects`);
+    assert.deepEqual([...new Set(links)], projectSlugs.slice(0, 2).map(projectAnchor), `${lang}: approved Home selection`);
+    assert.equal((portfolio.match(/class="tile-image-pair"/g) ?? []).length, projectSlugs.length, `${lang}: desktop and mobile pair for each review project`);
+    for (const slug of projectSlugs) {
+      assert.ok(portfolio.includes(`href="${base}project-images/${slug}.jpg"`), `${lang}: ${slug} desktop screenshot link`);
+      assert.ok(portfolio.includes(`href="${base}project-images/${slug}-mobile.jpg"`), `${lang}: ${slug} mobile screenshot link`);
+    }
+    for (const slug of projectSlugs.slice(0, 2)) {
+      assert.ok(home.includes(`src="${base}project-images/${slug}.jpg"`), `${lang}: ${slug} desktop screenshot on Home`);
+      assert.ok(home.includes(`src="${base}project-images/${slug}-mobile.jpg"`), `${lang}: ${slug} mobile screenshot on Home`);
+    }
+    assert.doesNotMatch(home + portfolio, /-tablet\.jpg/, `${lang}: tablet screenshots are omitted`);
+    assert.doesNotMatch(portfolio, /class="tile-links"/, `${lang}: no outbound project links`);
+  } else if (conceptPreview) {
+    const featuredCount = (home.match(/data-demo-project=/g) ?? []).length;
+    assert.equal(new Set(links).size, featuredCount, `${lang}: each featured concept links to its target`);
+  }
 }
 
 const css = readdirSync('dist/_astro').filter((name) => name.endsWith('.css')).map((name) => readFileSync(`dist/_astro/${name}`, 'utf8')).join('');
 assert.ok(css.includes('position:sticky'), 'sticky header CSS missing');
 assert.ok(css.includes('#01388e') && css.includes('#fbfcfe') && css.includes('#e3edfc'), 'required blue palette missing');
 const robots = readFileSync('dist/robots.txt', 'utf8');
+if (conceptPreview) {
+  assert.ok(!existsSync('dist/project-images'), 'real screenshots must be absent from concept preview');
+  for (const name of ['corporate', 'crm', 'cms', 'erp']) assert.ok(existsSync(`dist/demo/${name}.svg`), `missing preview artwork: ${name}`);
+} else {
+  const screenshots = readdirSync('dist/project-images');
+  assert.equal(screenshots.length, projectSlugs.length * 2, 'desktop and mobile files for all approved projects');
+  assert.ok(screenshots.every((file) => !file.endsWith('-tablet.jpg')), 'tablet files are omitted');
+  assert.ok(!existsSync('dist/demo'), 'fictional artwork must be absent when showing real work');
+}
 if (preview) {
   assert.ok(robots.includes('Disallow: /'), 'preview robots must disallow crawling');
   assert.ok(!existsSync('dist/sitemap-index.xml'), 'preview sitemap must be absent');
-  for (const name of ['corporate', 'crm', 'cms', 'erp']) assert.ok(existsSync(`dist/demo/${name}.svg`), `missing preview artwork: ${name}`);
-  console.log('PASS preview robots, sitemap exclusion, and four demo artworks');
+  console.log('PASS preview robots, sitemap exclusion, and artwork isolation');
 } else {
   assert.ok(!existsSync('dist/demo'), 'demo artwork must be absent from production');
   const sitemap = readFileSync('dist/sitemap-0.xml', 'utf8');

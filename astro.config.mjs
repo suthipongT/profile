@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { join } from 'node:path';
 
 const preview = process.env.PUBLIC_PORTFOLIO_PREVIEW === 'true';
+const conceptPreview = preview && process.env.PUBLIC_PORTFOLIO_WORK_REVIEW !== 'true';
 const previewSite = process.env.PUBLIC_PORTFOLIO_PREVIEW_SITE;
 if (preview && !previewSite) {
   throw new Error('Preview builds require PUBLIC_PORTFOLIO_PREVIEW_SITE (the preview host origin).');
@@ -25,13 +26,13 @@ if (preview) {
     throw new Error('Preview canonical URLs must differ from the production /profile/ site.');
   }
 }
-const previewArtwork = {
-  name: 'preview-artwork',
+const portfolioArtwork = {
+  name: 'portfolio-artwork',
   hooks: {
     'astro:build:done': ({ dir }) => {
-      const target = join(fileURLToPath(dir), 'demo');
+      const target = join(fileURLToPath(dir), conceptPreview ? 'demo' : 'project-images');
       mkdirSync(target, { recursive: true });
-      cpSync(new URL('./preview-assets/', import.meta.url), target, { recursive: true });
+      cpSync(new URL(conceptPreview ? './preview-assets/' : './project-assets/', import.meta.url), target, { recursive: true });
     },
   },
 };
@@ -41,5 +42,5 @@ export default defineConfig({
   base: preview ? previewBase : '/profile',
   output: 'static',
   trailingSlash: 'always',
-  integrations: preview ? [previewArtwork] : [sitemap({ filter: (page) => !new URL(page).pathname.startsWith('/profile/th/') })],
+  integrations: [portfolioArtwork, ...(preview ? [] : [sitemap({ filter: (page) => !new URL(page).pathname.startsWith('/profile/th/') })])],
 });

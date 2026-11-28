@@ -8,11 +8,16 @@ import { pagesCopy, pagePath } from '../content/pages';
 import { projectAnchor } from '../content/projects';
 import { publicLiveUrl } from '../utils/public-live-url';
 
-interface Props { project: ShowcaseProject; locale: Locale; demo: boolean; compact?: boolean }
-const { project, locale, demo, compact = false } = Astro.props;
+interface Props { project: ShowcaseProject; locale: Locale; compact?: boolean }
+const { project, locale, compact = false } = Astro.props;
+const demo = 'kind' in project;
 const t = pagesCopy[locale];
 const content = project.content[locale];
 const [lead, ...supporting] = project.screenshots ?? [];
+const mobilePreview = lead?.device === 'desktop' ? supporting.find((shot) => shot.device === 'mobile') : undefined;
+const extraScreenshots = supporting.filter((shot) => shot !== mobilePreview);
+const Pair = compact ? 'a' : 'div';
+const Screenshot = compact ? 'div' : 'a';
 const base = import.meta.env.BASE_URL.replace(/\/?$/, '/');
 const imageSrc = (src: string) => src.startsWith(base) ? src : `${base}${src.replace(/^\//, '')}`;
 const anchor = projectAnchor(project.slug);
@@ -20,21 +25,37 @@ const portfolioUrl = `${pagePath(base, locale, 'portfolio')}#${anchor}`;
 const liveUrl = !demo && 'status' in project && project.status === 'approved' ? publicLiveUrl(project.liveUrl) : undefined;
 ---
 <article id={compact ? undefined : anchor} tabindex={compact ? undefined : -1} aria-label={compact ? undefined : content.name} class:list={['project-tile', { 'project-tile-text': !lead }]} data-demo-project={demo ? project.id : undefined} data-category={project.category}>
-  {lead && <a class="tile-image-link" href={compact ? portfolioUrl : imageSrc(lead.image.src)} target={compact ? undefined : "_blank"} rel={compact ? undefined : "noopener noreferrer"} aria-label={compact ? `${t.projectDetails}: ${content.name}` : `${t.imageLink}: ${content.name}`}>
-    {lead.image.format === 'svg'
+  {lead && mobilePreview ? <Pair class:list={['tile-image-pair', { 'tile-image-link': compact }]} href={compact ? portfolioUrl : undefined} aria-label={compact ? `${t.projectDetails}: ${content.name}` : undefined}>
+    {[lead, mobilePreview].map((shot) => <Screenshot
+      href={compact ? undefined : imageSrc(shot.image.src)}
+      target={compact ? undefined : '_blank'}
+      rel={compact ? undefined : 'noopener noreferrer'}
+      aria-label={compact ? undefined : `${t.imageLink}: ${shot.alt[locale]}`}>
+      <figure>
+        {shot.unoptimized || shot.image.format === 'svg'
+          ? <img src={imageSrc(shot.image.src)} alt={shot.alt[locale]} width={shot.image.width} height={shot.image.height} loading="lazy" decoding="async" />
+          : <Image src={shot.image} alt={shot.alt[locale]} layout="constrained" widths={[360, 768]} sizes="(min-width: 1100px) 33vw, 75vw" loading="lazy" decoding="async" />}
+        {shot.caption && <figcaption class="tile-shot-label">{shot.caption[locale]}</figcaption>}
+      </figure>
+    </Screenshot>)}
+  </Pair> : lead && <a class="tile-image-link" href={compact ? portfolioUrl : imageSrc(lead.image.src)} target={compact ? undefined : "_blank"} rel={compact ? undefined : "noopener noreferrer"} aria-label={compact ? `${t.projectDetails}: ${content.name}` : `${t.imageLink}: ${content.name}`}>
+    {lead.unoptimized || lead.image.format === 'svg'
       ? <img src={imageSrc(lead.image.src)} alt={lead.alt[locale]} width={lead.image.width} height={lead.image.height} loading={compact ? 'eager' : 'lazy'} decoding="async" />
       : <Image src={lead.image} alt={lead.alt[locale]} layout="constrained" widths={[480, 768, 1200]} sizes="(min-width: 1100px) 33vw, (min-width: 700px) 50vw, 100vw" loading={compact ? 'eager' : 'lazy'} decoding="async" />}
     <span class="tile-image-overlay" aria-hidden="true"><small>{copy[locale].categoryLabels[project.category]}</small><strong>{content.name}</strong></span>
     <span class="tile-image-action" aria-hidden="true"><ActionIcon name={compact ? "arrow-right" : "external"} /></span>
   </a>}
+  {!compact && !demo && !mobilePreview && lead?.caption && <p class="tile-shot-label">{lead.caption[locale]}</p>}
   <div class="tile-content">
     <p class="tile-category">{copy[locale].categoryLabels[project.category]}</p>
     <h3>{compact ? <a href={portfolioUrl}>{content.name}</a> : content.name}</h3>
     <p class="tile-summary">{content.summary}</p>
     {!compact && <>
       <p class="tile-description">{content.description}</p>
-      {supporting.length > 0 && <div class="tile-supporting">{supporting.map((shot) => <a href={imageSrc(shot.image.src)} target="_blank" rel="noopener noreferrer" aria-label={`${t.imageLink}: ${content.name}`}>
-        {shot.image.format === 'svg' ? <img src={imageSrc(shot.image.src)} alt={shot.alt[locale]} width={shot.image.width} height={shot.image.height} loading="lazy" /> : <Image src={shot.image} alt={shot.alt[locale]} layout="constrained" widths={[360, 640]} sizes="(min-width: 1100px) 18vw, 40vw" loading="lazy" />}
+      {!demo && content.role && <p class="tile-description">{content.role}</p>}
+      {extraScreenshots.length > 0 && <div class="tile-supporting">{extraScreenshots.map((shot) => <a href={imageSrc(shot.image.src)} target="_blank" rel="noopener noreferrer" aria-label={`${t.imageLink}: ${shot.alt[locale]}`}>
+        {shot.unoptimized || shot.image.format === 'svg' ? <img src={imageSrc(shot.image.src)} alt={shot.alt[locale]} width={shot.image.width} height={shot.image.height} loading="lazy" /> : <Image src={shot.image} alt={shot.alt[locale]} layout="constrained" widths={[360, 640]} sizes="(min-width: 1100px) 18vw, 40vw" loading="lazy" />}
+        {shot.caption && <span class="tile-shot-label">{shot.caption[locale]}</span>}
       </a>)}</div>}
       {liveUrl && <div class="tile-links"><a href={liveUrl}>{copy[locale].projectLiveLabel} <ActionIcon name="external" /></a></div>}
     </>}

@@ -1,6 +1,7 @@
 import type { ImageMetadata } from 'astro';
+import { realProjects } from './real-projects.ts';
 
-export type ProjectCategory = 'corporate-website' | 'crm' | 'cms' | 'erp-business-management';
+export type ProjectCategory = 'corporate-website' | 'crm' | 'cms' | 'erp-business-management' | 'online-booking' | 'online-learning';
 type Localized = { en: string; th: string };
 
 export type Project = {
@@ -10,18 +11,18 @@ export type Project = {
   status: 'draft' | 'approved';
   featured: boolean;
   content: {
-    en: { name: string; summary: string; description: string; role: string; scope: string };
-    th: { name: string; summary: string; description: string; role: string; scope: string };
+    en: { name: string; summary: string; description: string; role?: string; scope: string };
+    th: { name: string; summary: string; description: string; role?: string; scope: string };
   };
   technologies: readonly string[];
-  screenshots?: readonly { image: ImageMetadata; alt: Localized; caption?: Localized }[];
+  screenshots?: readonly { image: ImageMetadata; alt: Localized; caption?: Localized; device?: 'desktop' | 'mobile'; unoptimized?: true }[];
   liveUrl?: string;
 };
 export type DemoProject = Omit<Project, 'status'> & { kind: 'demo' };
 export type ShowcaseProject = Project | DemoProject;
 
-// Add only verified projects with publication approval. Local screenshots belong in src/assets/projects/.
-export const projects: readonly Project[] = [];
+// Add only verified projects with publication approval. Public screenshots belong in project-assets/.
+export const projects: readonly Project[] = realProjects;
 export const approvedProjects = projects.filter((project) => project.status === 'approved');
 
 // Keep source order so editors control the presentation order.

@@ -86,6 +86,16 @@ h1, h2, h3 { overflow-wrap: anywhere; color: var(--heading); }
 .tile-facts { display: grid; gap: .45rem; margin: 1rem 0 0; padding-top: .9rem; border-top: 1px solid #e1e8eb; }
 .tile-facts div { display: grid; grid-template-columns: 6.5rem minmax(0,1fr); gap: .45rem; font-size: .875rem; line-height: 1.55; }.tile-facts dt { color: var(--body); }.tile-facts dd { margin: 0; color: #263e49; }
 .tile-supporting { display: grid; grid-template-columns: repeat(2,1fr); gap: .5rem; margin-top: .85rem; }.tile-supporting a { border-radius: .3rem; box-shadow: var(--shadow-control); transition: box-shadow .2s ease; }.tile-supporting a:hover { box-shadow: var(--shadow-hover); }.tile-supporting img { display: block; width: 100%; height: auto; border-radius: .3rem; }
+.tile-shot-label { display: block; margin: .45rem 0 0; color: var(--body); font-size: .8rem; font-weight: 500; }
+.tile-supporting a:has(.tile-shot-label) { display: block; background: #fff; }
+.tile-supporting a:has(.tile-shot-label) img { aspect-ratio: 4 / 5; object-fit: contain; background: #edf1f1; }
+.tile-supporting a .tile-shot-label { margin: 0; padding: .4rem .55rem; }
+.tile-image-pair, .featured-grid .tile-image-pair { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 2px; aspect-ratio: 2 / 1; border-radius: .8rem; background: #edf1f1; box-shadow: var(--shadow-card); }
+.tile-image-pair > * { min-width: 0; min-height: 0; border-radius: inherit; }
+.tile-image-pair > a:focus-visible { outline-offset: -3px; }
+.tile-image-pair figure { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; min-width: 0; min-height: 0; margin: 0; overflow: hidden; border-radius: inherit; background: #fff; }
+.tile-image-pair img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.tile-image-pair .tile-shot-label { margin: 0; padding: .35rem .2rem; text-align: center; }
 .tile-links { display: flex; flex-wrap: wrap; gap: 1rem; margin-top: .8rem; font-size: .875rem; font-weight: 600; }.tile-links a:hover { text-decoration: underline; }
 
 .about-wrap { padding-top: 5rem; padding-bottom: 7rem; }
